@@ -11,3 +11,8 @@ test_*.py
 .env
 run_proxy.bat
 .vscode/
+!assets/*.png
+!assets/*.jpg
+!assets/*.jpeg
+!assets/*.gif
+!assets/*.webp
