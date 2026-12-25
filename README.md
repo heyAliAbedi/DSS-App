@@ -11,7 +11,9 @@
 
 </div>
 
-![DSS-App Hero Thumbnail](assets/thumnail.jpeg)
+<p align="center">
+  <img src="assets/thumnail.jpeg" alt="DSS-App Hero Thumbnail" width="800" />
+</p>
 
 ---
 
@@ -23,7 +25,9 @@ Instead of spending 3 minutes doing a lesson like a normal human being, I decide
 
 No Docker. No Node.js. No cloud bills. Just Python, a browser, and a free Gemini or OpenRouter API key.
 
-![DSS-App Demo](assets/Demo-Gif.gif)
+<p align="center">
+  <img src="assets/Demo-Gif.gif" alt="DSS-App Demo" width="800" />
+</p>
 
 ---
 
@@ -35,7 +39,9 @@ Building a Duolingo bot that doesn’t fall apart the moment a pop-up moves 10 p
 - **The Issue:** Hardcoded coordinate clicking breaks quickly, while sending a massive full-page screenshot to an LLM on every single question is slow and burns through free API quotas fast.
 - **The Solution:** A **Two-Layer Solver**. First, a passive `/sessions` network interceptor listens for Duolingo’s challenge JSON — whenever there’s a single unambiguous exact match, the bot clicks it straight away with **zero Vision LLM calls**. When network ground-truth isn’t enough, it crops just the active challenge area, overlays numbered **Set-of-Mark (SoM)** tags on the clickable choices, and asks your vision model which tag(s) to press.
 
-![Set-of-Mark Tagged Lesson](assets/Tagged-lesson.png)
+<p align="center">
+  <img src="assets/Tagged-lesson.jpg" alt="Set-of-Mark Tagged Lesson" width="800" />
+</p>
 
 ### 2. The Path Obstacle Course (Chests, Radio, Stories & Traps)
 - **The Issue:** Duolingo’s path isn’t just normal lessons. You constantly bump into treasure chests, optional `Listen` / `Speak` / `Radio` nodes, and `Story` lessons that don’t even have a skip button — plus `LEGENDARY` and `Try Super` upsells waiting for a misclick.
@@ -55,14 +61,18 @@ Building a Duolingo bot that doesn’t fall apart the moment a pop-up moves 10 p
 - **The Issue:** Nobody wants to edit raw `.env` files or set up cron jobs just to save a streak.
 - **The Solution:** A **Zero-Dependency Local Web Dashboard** (`launcher.py` + `ui/index.html`) served via Python’s built-in `http.server`. Dark mode, soft rounded cards, pill status badges, one-click presets for **Google Gemini** and **OpenRouter**, live UTF-8 logs, and a built-in **daily countdown timer** — with local hardening (`127.0.0.1` only, `Host` header check, random per-session `X-DSS-Token`, masked API keys, and `[REDACTED]` log scrubbing).
 
-![DSS-App Dashboard](assets/DSS-dashboard.png)
+<p align="center">
+  <img src="assets/DSS-dashboard.png" alt="DSS-dashboard" width="800" />
+</p>
 
 ### 5. Audio Prompts & The Manual Safety Net
 - **The Issue:** Even with smart path skipping, individual listening or speaking prompts still pop up inside lessons — and Duolingo Stories don’t have a `Can't listen now` escape hatch.
 - **The Solution:** Inline prompts are skipped automatically via `CAN'T LISTEN NOW` / `CAN'T SPEAK NOW`. If something unsupported or audio-only appears, **Manual Handoff** pauses cleanly instead of crashing and resumes once you finish that one step.
 - **Pro Tip:** Toggle off **Listening exercises** and **Speaking exercises** in your Duolingo settings for noticeably smoother unattended runs.
 
-![Duolingo Settings](assets/Duolingo-Settings-Gif.gif)
+<p align="center">
+  <img src="assets/Duolingo-Settings-Gif.gif" alt="Duolingo Settings" width="800" />
+</p>
 
 ---
 
