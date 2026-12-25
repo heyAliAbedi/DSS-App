@@ -1,90 +1,186 @@
-# DSS-App (Duolingo Streak Saver)
+# DSS-App — Duolingo Streak Saver
 
-A lightweight local web dashboard and Playwright automation tool that helps keep your Duolingo streak alive using an OpenAI-compatible vision LLM (such as Google Gemini or OpenRouter free vision models).
+![Python](https://img.shields.io/badge/Python-3-blue?style=flat-square)
+![Playwright](https://img.shields.io/badge/Playwright-Chromium-2EAD33?style=flat-square)
+![Dependencies](https://img.shields.io/badge/Dashboard-Zero%20Extra%20Deps-orange?style=flat-square)
+![License](https://img.shields.io/badge/License-MIT-yellow?style=flat-square)
 
-> **Responsible Use:** This project is intended for personal educational and automation experiments. Please respect Duolingo's Terms of Service and use it responsibly.
+> 🎬 **Watch the build video:** [youtube video link]
 
-## Features
+Forgetting a Duolingo lesson at 11:58 PM happens to the best of us. **DSS-App** is a local Python + Playwright automation tool that helps keep a streak alive using a mix of network response shortcuts, Set-of-Mark (SoM) vision AI, and a lightweight local web dashboard.
 
-- **Zero-dependency local dashboard** (`launcher.py` + `ui/index.html`) bound strictly to `127.0.0.1` with per-session token protection, masked API key display, and live log streaming.
-- **Hybrid lesson solving**: combines passive `/sessions` JSON interception, Accessibility (ARIA) snapshots, and Set-of-Marks (SoM) vision tagging with automatic text/typing and scrollable-option handling.
-- **Built-in LLM failover**: retries transient errors quickly and caches unsupported request parameters per model; supports dynamic free vision model discovery on OpenRouter.
-- **Daily local scheduler**: optionally runs automatically once per day at a chosen local time while the launcher window remains open.
-- **Persistent login**: stores your Duolingo browser session locally in `browser_data/` so you only log in once.
+No Docker, no Node.js, no cloud hosting — just Python, a browser, and a free Gemini or OpenRouter API key.
+
+[demo gif: short loop showing Run Now clicked -> lesson auto-solving -> Lesson Complete screen]
+
+---
+
+## What It Does
+
+- **Zero-dependency local dashboard** — Served on `127.0.0.1` via Python's built-in `http.server` with a self-contained dark-mode UI (`ui/index.html`), live UTF-8 logs, and zero external CDN requests.
+- **One-click provider presets** — Ready to configure **Google Gemini** (`gemini-3.5-flash-lite`), **OpenRouter (Free Auto)**, or any custom OpenAI-compatible endpoint.
+- **Streak-Safe path navigation** — Automatically opens unlocked path chests, skips optional `Listen` / `Speak` / `Radio` nodes via `DO THIS LATER`, and knows when to fall back to practicing a completed normal lesson.
+- **Smarter API usage** — Matches unambiguous single-answer exercises straight from Duolingo's `/sessions` JSON before calling a vision model, clicks clear path/popup buttons directly, and caches models that reject `extra_body` after the first `400`/`422` response so it stops wasting roundtrips.
+- **Daily timer** — Built-in local scheduler with a live countdown (runs while the launcher window stays open).
+- **Manual Handoff safety net** — If an unsupported or audio-only prompt shows up, the bot pauses instead of crashing and resumes once you answer it in the browser.
+
+[dss dashboard screen shot]
+
+---
+
+## How It Works
+
+Instead of blindly clicking coordinates or sending a giant screenshot to an LLM on every step, DSS-App runs a layered loop:
+
+1. **Dashboard Entry** — Inspects the center learning path (ignoring sidebars and promo banners), opens unlocked path chests (up to 2 per run), and skips optional `Listen` / `Speak` / `Radio` nodes via `DO THIS LATER` (up to 5 per run) while tracking skipped nodes so it doesn't loop back onto them.
+2. **Lesson Verification** — Confirms the browser actually left `/learn` before starting the lesson loop, preventing false completions.
+3. **Challenge Solving** —
+   - Skips inline listening/speaking exercises automatically using `CAN'T LISTEN NOW` / `CAN'T SPEAK NOW`.
+   - Uses a passive `/sessions` network interceptor as a ground-truth shortcut when a challenge has a single unambiguous match.
+   - Falls back to **Set-of-Mark (SoM) vision** — crops the active challenge area, tags clickable choices with numbers, and asks your configured LLM which tag(s) to click.
+4. **End-of-Lesson Guard** — Waits briefly through slow transition animations (up to 8s) after lesson completion so the run wraps up cleanly.
+
+[som tagging screenshot: an active Duolingo challenge with numbered Set-of-Mark tags on the choices]
+
+---
+
+## Choose Your `STREAK_MODE`
+
+Pick the behavior straight from the dashboard dropdown (or via `--streak-mode`):
+
+| Mode | Best for | Behavior |
+| :--- | :--- | :--- |
+| **`safe`** *(default)* | Hands-off daily runs | Opens unlocked chests, skips `Listen`/`Speak`/`Radio` nodes when `DO THIS LATER` is available, and falls back to practicing a completed normal lesson on `Story` nodes or unskippable audio/radio popups. |
+| **`practice_old`** | Pure streak saving | Leaves your path progress and chests untouched. Always finds and practices a completed normal lesson. |
+| **`progress`** | Moving forward | Always pushes ahead on the active node (opens chests and uses `DO THIS LATER` when available), never falls back to completed old lessons. |
+
+---
 
 ## Quick Start
 
-### Prerequisites
-
-- Python **3.10+**
-- Google Gemini API key (recommended) or OpenRouter API key
-
-### 1. Install Dependencies
+### 1. Clone & install dependencies
 
 ```bash
+git clone [your github repo url]
+cd DSS-App
+
+# Optional but recommended: create a virtual environment
 python -m venv .venv
-```
+# Windows: .venv\Scripts\activate
+# macOS/Linux: source .venv/bin/activate
 
-Activate the virtual environment:
-
-- **Windows (PowerShell):**
-  ```powershell
-  .venv\Scripts\Activate.ps1
-  ```
-- **macOS / Linux:**
-  ```bash
-  source .venv/bin/activate
-  ```
-
-Install Python packages and Chromium for Playwright:
-
-```bash
 pip install -r requirements.txt
 playwright install chromium
 ```
 
-### 2. Launch the Dashboard
+### 2. Launch the dashboard
 
-- **Windows:** double-click `run.bat` (or run `python launcher.py`).
-- **macOS / Linux:** run `./run.sh` (or `python3 launcher.py`).
+- **Windows:** Double-click `run.bat`
+- **macOS / Linux:**
+  ```bash
+  chmod +x run.sh
+  ./run.sh
+  ```
+- *(Or run `python launcher.py` directly from your terminal.)*
 
-Your browser will open the local dashboard automatically. On your first run, leave **Headless browser** unchecked so you can log in to Duolingo once in the opened Chromium window.
+Your browser opens automatically to `http://127.0.0.1:8765` (or the next free port up to `8785`).
 
-## API Setup (Dashboard UI)
+### 3. Add an API key
 
-In the **API Setup** card:
+In the **API Setup** card, pick a preset and paste your key:
 
-1. **Google Gemini (Recommended)**
-   - Click the **Google Gemini (Recommended)** preset button.
-   - Paste your Google AI Studio API key into **LLM API Key** and click **Save Settings**.
-   - Uses `https://generativelanguage.googleapis.com/v1beta/openai/` with `gemini-3.5-flash-lite` and configured fallback models.
-2. **OpenRouter (Free Auto)**
-   - Click the **OpenRouter (Free Auto)** preset button.
-   - Paste your OpenRouter API key and click **Save Settings**.
-   - Uses `https://openrouter.ai/api/v1` and automatically discovers available free vision-capable models if no specific `LLM_MODEL` is set (or if it fails).
+- **Google Gemini (Recommended)**
+  - Base URL: `https://generativelanguage.googleapis.com/v1beta/openai/`
+  - Model: `gemini-3.5-flash-lite`
+  - Fallback models: `gemma-4-26b-a4b-it,gemma-4-31b-it,gemini-3.8-flash`
+- **OpenRouter (Free Auto)**
+  - Base URL: `https://openrouter.ai/api/v1`
+  - Leave model and fallback blank to let it auto-discover available models.
+- **Custom** — Point it at any OpenAI-compatible vision endpoint.
 
-Settings are saved atomically to `.env` (which is git-ignored). Leaving the API key field blank when saving keeps your existing saved key unchanged.
+Click **Save Settings**. Your config is stored locally in `.env`.
 
-## Streak Modes (`STREAK_MODE`)
+### 4. Log in once & run
 
-| Mode | Behavior |
-| --- | --- |
-| `safe` *(default)* | Opens unlocked path chests, skips optional Listen/Speak/Radio nodes via **DO THIS LATER**, and falls back to a completed normal lesson for Stories or unskippable audio/speaking nodes. |
-| `practice_old` | Skips active chests and path progression; goes straight to practicing a completed normal lesson. |
-| `progress` | Always works forward on the active path node (opens unlocked chests and skips optional audio nodes when available) and never falls back to completed old lessons. |
+Keep **Headless browser** unchecked the first time you click **Run Now** so you can sign into your Duolingo account manually. Playwright saves your session locally in `./browser_data`, so future runs generally stay logged in.
 
-## Tips
+[demo gif: live logs panel updating while the bot finishes a practice lesson]
 
-- **Disable Listening & Speaking exercises:** Turning off Listening and Speaking exercises in your Duolingo profile settings significantly improves unattended reliability.
-- **Optional Proxy:** If your network requires a proxy, uncomment `HTTP_PROXY`, `HTTPS_PROXY`, and `NO_PROXY` in `.env` (see `.env.example`).
+---
 
-## Limitations
+## Pro Tip: Duolingo Settings
 
-- **Stories & audio-only exercises:** Story prompts or listening/speaking questions without readable text or a map skip button may fall back to a completed normal lesson (in `safe` mode) or pause for **Manual Handoff** until you finish the step in the browser.
-- **Local scheduler:** The daily timer runs locally in the background and only triggers while `launcher.py` remains open.
-- **UI changes:** Duolingo updates its web DOM periodically; if an unfamiliar exercise type stalls, the bot logs a diagnostic summary and pauses for Manual Handoff rather than looping indefinitely.
+Turning off **Listening exercises** and **Speaking exercises** in your Duolingo settings usually makes unattended runs much smoother — especially if you want to progress along the path instead of relying on `practice_old`.
 
-## Privacy & Security
+[duolingo settings screenshot: Listening and Speaking exercises toggled off]
 
-- The launcher binds only to `127.0.0.1` and never exposes your raw `LLM_API_KEY` to the browser UI or logs (`[REDACTED]`).
-- `.env`, `browser_data/`, `schedule.json`, and `run_proxy.bat` are excluded via `.gitignore`—never commit them.
+---
+
+## Optional: CLI & Proxy Setup
+
+### Run from the terminal
+
+You can bypass the dashboard and run the automation script directly:
+
+```bash
+python duolingo_automation.py --streak-mode safe
+# Options: safe | practice_old | progress
+```
+
+To launch the local server without automatically opening a browser tab:
+
+```bash
+python launcher.py --no-browser
+```
+
+### Behind a proxy?
+
+`.env.example` includes commented-out `HTTP_PROXY`, `HTTPS_PROXY`, and `NO_PROXY` entries. Uncomment and fill them in inside your local `.env` if you need them (if you leave them commented out, they aren't applied):
+
+```env
+HTTP_PROXY=[http://127.0.0.1](http://127.0.0.1):<port>
+HTTPS_PROXY=[http://127.0.0.1](http://127.0.0.1):<port>
+NO_PROXY=127.0.0.1,localhost
+```
+
+---
+
+## Honest Limitations
+
+- **Stories & audio-only exercises:** Duolingo Stories don't offer a map skip button or an inline `Can't listen now` button. In `safe` mode the bot falls back to a completed normal lesson; if you run a Story directly in `progress` mode, pure listening prompts will wait for Manual Handoff.
+- **Daily timer requires the launcher window:** Scheduling runs locally inside `launcher.py` (state is saved in `schedule.json`), so it only fires while the launcher stays open.
+- **Light models aren't infallible:** When a question doesn't hit the `/sessions` ground-truth shortcut, smaller vision models can occasionally pick the wrong option — Duolingo typically brings those back under *Previous mistake* at the end of the lesson, giving the bot a second shot.
+- **Use responsibly:** This project was built as an educational coding experiment. Be mindful of Duolingo's Terms of Service and run it at your own discretion.
+
+---
+
+## Security & Privacy
+
+- The local dashboard binds strictly to `127.0.0.1` (never `0.0.0.0`), validates the `Host` header, and protects `/api/*` endpoints with a random per-session `X-DSS-Token`.
+- Your raw `LLM_API_KEY` is never sent back to the browser (masked preview only) and is scrubbed as `[REDACTED]` in dashboard logs.
+- Local state stays on your machine — `.env`, `browser_data/`, `schedule.json`, and `settings.json` are excluded via `.gitignore`.
+
+> If you open a GitHub Issue, **never** paste your `.env` file, API key, or `browser_data/` folder.
+
+---
+
+## Project Structure
+
+```text
+DSS-App/
+├── launcher.py             # Local HTTP dashboard server, subprocess runner & daily timer
+├── ui/
+│   └── index.html          # Self-contained dark-mode web UI
+├── duolingo_automation.py  # Playwright dashboard navigation, Streak-Safe logic & lesson loop
+├── vision_agent.py         # Set-of-Mark tagger, /sessions interceptor & LLM client
+├── run.bat                 # Windows one-click launcher
+├── run.sh                  # macOS / Linux one-click launcher
+├── requirements.txt        # Minimal Python dependencies
+└── .env.example            # Safe configuration template
+```
+
+---
+
+## License
+
+Released under the [MIT License](LICENSE). Issues and PRs for bugs, DOM updates, or cleaner heuristics are welcome — just double-check your logs have no secrets before sharing.
