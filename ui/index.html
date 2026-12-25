@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DSS-App — Duolingo Streak Saver</title>
+  <style>
+    :root {
+      --bg: #0f141b;
+      --surface: #171f29;
+      --surface-2: #1f2a37;
+      --border: #2a3748;
+      --text: #eef2f6;
+      --muted: #93a4b8;
+      --accent: #58cc02;
+      --accent-hover: #6be016;
+      --blue: #38bdf8;
+      --amber: #f59e0b;
+      --danger: #ef4444;
+      --danger-hover: #f87171;
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+      --radius: 18px;
+      --pill: 999px;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at top right, #182635 0%, var(--bg) 52%);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.45;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      box-shadow: var(--shadow);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-dot {
+      width: 34px;
+      height: 34px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #58cc02, #2bb673);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      color: #0b1606;
+      font-size: 16px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .subtitle {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 14px;
+      border-radius: var(--pill);
+      font-size: 0.82rem;
+      font-weight: 700;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .status-pill .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+
+    .status-pill.running { color: #bbf7d0; border-color: rgba(88, 204, 2, 0.5); }
+    .status-pill.running .dot { background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+    .status-pill.scheduled { color: #bae6fd; border-color: rgba(56, 189, 248, 0.45); }
+    .status-pill.scheduled .dot { background: var(--blue); }
+    .status-pill.error { color: #fecaca; border-color: rgba(239, 68, 68, 0.5); }
+    .status-pill.error .dot { background: var(--danger); }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    @media (max-width: 860px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card-full {
+      grid-column: 1 / -1;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .hint {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .pill-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 8px 15px;
+      border-radius: var(--pill);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .pill-btn:hover { border-color: #465a73; background: #263445; }
+    .pill-btn:active { transform: translateY(1px); }
+    .pill-btn.active { border-color: var(--accent); background: rgba(88, 204, 2, 0.14); color: #d9f99d; }
+    .pill-btn.primary { background: var(--accent); border-color: var(--accent); color: #0b1606; font-weight: 700; }
+    .pill-btn.primary:hover { background: var(--accent-hover); }
+    .pill-btn.danger { background: rgba(239, 68, 68, 0.16); border-color: rgba(239, 68, 68, 0.5); color: #fecaca; }
+    .pill-btn.danger:hover { background: rgba(239, 68, 68, 0.28); }
+    .pill-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #c9d5e3;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .badge {
+      padding: 2px 9px;
+      border-radius: var(--pill);
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .badge.ok { color: #bbf7d0; border-color: rgba(88, 204, 2, 0.45); background: rgba(88, 204, 2, 0.1); }
+    .badge.warn { color: #fde68a; border-color: rgba(245, 158, 11, 0.45); background: rgba(245, 158, 11, 0.1); }
+
+    input[type="text"],
+    input[type="password"],
+    input[type="time"],
+    select {
+      width: 100%;
+      background: #101720;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-family: var(--sans);
+      font-size: 0.88rem;
+      outline: none;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--blue);
+    }
+
+    .input-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.84rem;
+      color: #d6e0eb;
+      cursor: pointer;
+    }
+
+    .actions-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .banner {
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 0.83rem;
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      background: rgba(245, 158, 11, 0.12);
+      color: #fde68a;
+      display: none;
+    }
+
+    .toast {
+      font-size: 0.82rem;
+      color: #bbf7d0;
+      min-height: 1.2em;
+    }
+
+    .toast.err { color: #fecaca; }
+
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 2px 0;
+    }
+
+    .timer-row {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 12px;
+      align-items: center;
+    }
+
+    @media (max-width: 520px) {
+      .timer-row { grid-template-columns: 1fr; }
+    }
+
+    .countdown {
+      font-family: var(--mono);
+      font-size: 0.88rem;
+      color: #bae6fd;
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      padding: 5px 12px;
+      border-radius: var(--pill);
+      display: inline-block;
+    }
+
+    .log-box {
+      background: #0b1016;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      line-height: 1.5;
+      height: 310px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+      color: #d6e2ef;
+    }
+
+    .log-line {
+      margin: 0;
+      padding: 1px 0;
+    }
+
+    .log-ts {
+      color: #64748b;
+      margin-right: 8px;
+      user-select: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="brand-dot">D</div>
+        <div>
+          <h1>DSS-App — Duolingo Streak Saver</h1>
+          <div class="subtitle">Localhost-only control panel &amp; daily streak timer</div>
+        </div>
+      </div>
+      <div id="status-pill" class="status-pill">
+        <span class="dot"></span>
+        <span id="status-text">Idle</span>
+      </div>
+    </header>
+
+    <div id="warning-banner" class="banner"></div>
+
+    <div class="grid">
+      <!-- API Setup Card -->
+      <section class="card">
+        <div class="card-header">
+          <h2>API Setup</h2>
+          <span id="key-badge" class="badge warn">No key saved</span>
+        </div>
+
+        <div class="presets">
+          <button type="button" class="pill-btn" data-preset="gemini">Google Gemini (Recommended)</button>
+          <button type="button" class="pill-btn" data-preset="openrouter">OpenRouter (Free Auto)</button>
+          <button type="button" class="pill-btn" data-preset="custom">Custom</button>
+        </div>
+
+        <div class="field">
+          <label for="api-key">
+            <span>LLM_API_KEY</span>
+            <span id="key-preview" class="hint"></span>
+          </label>
+          <div class="input-row">
+            <input id="api-key" type="password" autocomplete="off" placeholder="Leave blank to keep saved key" />
+            <button type="button" id="toggle-key" class="pill-btn">Show</button>
+          </div>
+          <label class="check-row" style="font-weight:400; color:var(--muted);">
+            <input type="checkbox" id="clear-api-key" />
+            <span>Clear saved API key on next save</span>
+          </label>
+        </div>
+
+        <div class="field">
+          <label for="base-url">LLM_BASE_URL</label>
+          <input id="base-url" type="text" placeholder="https://generativelanguage.googleapis.com/v1beta/openai/" />
+        </div>
+
+        <div class="field">
+          <label for="model-id">LLM_MODEL</label>
+          <input id="model-id" type="text" placeholder="Leave empty on OpenRouter for auto-discovery" />
+        </div>
+
+        <div class="field">
+          <label for="fallback-models">LLM_FALLBACK_MODELS</label>
+          <input id="fallback-models" type="text" placeholder="Optional comma-separated model IDs" />
+        </div>
+
+        <div class="actions-row">
+          <button type="button" id="save-config" class="pill-btn primary">Save Settings</button>
+          <span id="config-toast" class="toast"></span>
+        </div>
+      </section>
+
+      <!-- Run & Daily Timer Card -->
+      <section class="card">
+        <div class="card-header">
+          <h2>Run &amp; Daily Timer</h2>
+          <span id="last-run-hint" class="hint">No runs yet</span>
+        </div>
+
+        <div class="field">
+          <label for="streak-mode">STREAK_MODE</label>
+          <select id="streak-mode">
+            <option value="safe">safe — Recommended (skips Listen/Speak/Radio; old lesson on Story or unskippable)</option>
+            <option value="practice_old">practice_old — Always practice a completed lesson</option>
+            <option value="progress">progress — Advance active node</option>
+          </select>
+        </div>
+
+        <label class="check-row">
+          <input type="checkbox" id="headless" />
+          <span>Headless browser</span>
+        </label>
+        <div class="hint" style="margin-top:-8px;">Keep unchecked for first-time Duolingo login.</div>
+
+        <div class="actions-row">
+          <button type="button" id="run-now" class="pill-btn primary">Run Now</button>
+          <button type="button" id="stop-run" class="pill-btn danger" disabled>Stop</button>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="card-header">
+          <h2>Daily Schedule</h2>
+          <span id="countdown" class="countdown" style="display:none;">Next run in --:--:--</span>
+        </div>
+
+        <div class="timer-row">
+          <label class="check-row" style="margin:0;">
+            <input type="checkbox" id="sched-enabled" />
+            <span>Enable</span>
+          </label>
+          <input id="sched-time" type="time" value="09:00" />
+          <button type="button" id="save-timer" class="pill-btn">Save Timer</button>
+        </div>
+        <div class="hint">Scheduling runs locally while this launcher window stays open.</div>
+        <span id="timer-toast" class="toast"></span>
+      </section>
+
+      <!-- Live Logs Card -->
+      <section class="card card-full">
+        <div class="card-header">
+          <h2>Live Logs</h2>
+          <div class="actions-row">
+            <label class="check-row" style="font-size:0.8rem; color:var(--muted);">
+              <input type="checkbox" id="auto-scroll" checked />
+              <span>Auto-scroll</span>
+            </label>
+            <button type="button" id="clear-logs" class="pill-btn">Clear view</button>
+          </div>
+        </div>
+        <div id="log-box" class="log-box" aria-live="polite"></div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const SESSION_TOKEN = "__DSS_SESSION_TOKEN__";
+    const PRESETS = {
+      gemini: {
+        base_url: "https://generativelanguage.googleapis.com/v1beta/openai/",
+        model: "gemini-3.5-flash-lite",
+        fallback: "gemma-4-26b-a4b-it,gemma-4-31b-it,gemini-3.8-flash",
+      },
+      openrouter: {
+        base_url: "https://openrouter.ai/api/v1",
+        model: "",
+        fallback: "",
+      },
+    };
+
+    let apiKeyConfigured = false;
+    let lastLogId = 0;
+
+    const $ = (id) => document.getElementById(id);
+
+    async function api(path, options = {}) {
+      const headers = Object.assign({ "X-DSS-Token": SESSION_TOKEN }, options.headers || {});
+      if (options.body && !headers["Content-Type"]) {
+        headers["Content-Type"] = "application/json";
+      }
+      const res = await fetch(path, Object.assign({}, options, { headers }));
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || `Request failed (${res.status})`);
+      }
+      return data;
+    }
+
+    function showBanner(msg) {
+      const el = $("warning-banner");
+      if (!msg) {
+        el.style.display = "none";
+        el.textContent = "";
+        return;
+      }
+      el.textContent = msg;
+      el.style.display = "block";
+    }
+
+    function toast(id, msg, isErr = false) {
+      const el = $(id);
+      el.textContent = msg;
+      el.className = isErr ? "toast err" : "toast";
+      if (msg) {
+        setTimeout(() => { if (el.textContent === msg) el.textContent = ""; }, 4000);
+      }
+    }
+
+    function formatCountdown(sec) {
+      if (sec === null || sec === undefined) return "";
+      const s = Math.max(0, Math.floor(sec));
+      const h = String(Math.floor(s / 3600)).padStart(2, "0");
+      const m = String(Math.floor((s % 3600) / 60)).padStart(2, "0");
+      const rem = String(s % 60).padStart(2, "0");
+      return `Next run in ${h}:${m}:${rem}`;
+    }
+
+    function applyConfig(cfg) {
+      apiKeyConfigured = !!cfg.api_key_configured;
+      $("base-url").value = cfg.llm_base_url || "";
+      $("model-id").value = cfg.llm_model || "";
+      $("fallback-models").value = cfg.llm_fallback_models || "";
+      $("streak-mode").value = cfg.streak_mode || "safe";
+
+      const badge = $("key-badge");
+      if (apiKeyConfigured) {
+        badge.textContent = "Key saved";
+        badge.className = "badge ok";
+        $("key-preview").textContent = cfg.api_key_masked ? `Saved: ${cfg.api_key_masked}` : "";
+        showBanner("");
+      } else {
+        badge.textContent = "No key saved";
+        badge.className = "badge warn";
+        $("key-preview").textContent = "";
+      }
+    }
+
+    function applyStatus(st) {
+      const pill = $("status-pill");
+      const text = $("status-text");
+      const state = st.state || "Idle";
+      text.textContent = state;
+      pill.className = "status-pill " + state.toLowerCase();
+
+      $("run-now").disabled = !!st.running;
+      $("stop-run").disabled = !st.running;
+
+      if (st.last_run_at) {
+        const exitInfo = st.last_exit_code !== null && st.last_exit_code !== undefined ? ` (exit ${st.last_exit_code})` : "";
+        $("last-run-hint").textContent = `Last run: ${st.last_run_at}${exitInfo}`;
+      }
+
+      const cd = $("countdown");
+      if (st.schedule && st.schedule.enabled && st.schedule.countdown_seconds !== null) {
+        cd.textContent = formatCountdown(st.schedule.countdown_seconds);
+        cd.style.display = "inline-block";
+      } else {
+        cd.style.display = "none";
+      }
+    }
+
+    function appendLogs(lines) {
+      if (!lines || !lines.length) return;
+      const box = $("log-box");
+      for (const item of lines) {
+        const p = document.createElement("p");
+        p.className = "log-line";
+        const ts = document.createElement("span");
+        ts.className = "log-ts";
+        ts.textContent = item.ts || "";
+        const msg = document.createTextNode(item.text || "");
+        p.appendChild(ts);
+        p.appendChild(msg);
+        box.appendChild(p);
+        if (item.id > lastLogId) lastLogId = item.id;
+      }
+      while (box.childElementCount > 500) {
+        box.removeChild(box.firstElementChild);
+      }
+      if ($("auto-scroll").checked) {
+        box.scrollTop = box.scrollHeight;
+      }
+    }
+
+    document.querySelectorAll("[data-preset]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("[data-preset]").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        const p = PRESETS[btn.dataset.preset];
+        if (p) {
+          $("base-url").value = p.base_url;
+          $("model-id").value = p.model;
+          $("fallback-models").value = p.fallback;
+        }
+      });
+    });
+
+    $("toggle-key").addEventListener("click", () => {
+      const inp = $("api-key");
+      const show = inp.type === "password";
+      inp.type = show ? "text" : "password";
+      $("toggle-key").textContent = show ? "Hide" : "Show";
+    });
+
+    $("save-config").addEventListener("click", async () => {
+      try {
+        const data = await api("/api/config", {
+          method: "POST",
+          body: JSON.stringify({
+            api_key: $("api-key").value,
+            clear_api_key: $("clear-api-key").checked,
+            llm_base_url: $("base-url").value,
+            llm_model: $("model-id").value,
+            llm_fallback_models: $("fallback-models").value,
+            streak_mode: $("streak-mode").value,
+          }),
+        });
+        $("api-key").value = "";
+        $("clear-api-key").checked = false;
+        applyConfig(data.config);
+        toast("config-toast", "Settings saved.");
+      } catch (err) {
+        toast("config-toast", err.message, true);
+      }
+    });
+
+    $("save-timer").addEventListener("click", async () => {
+      try {
+        const data = await api("/api/schedule", {
+          method: "POST",
+          body: JSON.stringify({
+            enabled: $("sched-enabled").checked,
+            time_hhmm: $("sched-time").value || "09:00",
+            streak_mode: $("streak-mode").value,
+            headless: $("headless").checked,
+          }),
+        });
+        if (data.schedule) {
+          $("sched-enabled").checked = !!data.schedule.enabled;
+          $("sched-time").value = data.schedule.time_hhmm || "09:00";
+        }
+        toast("timer-toast", "Daily timer saved.");
+        pollOnce();
+      } catch (err) {
+        toast("timer-toast", err.message, true);
+      }
+    });
+
+    $("run-now").addEventListener("click", async () => {
+      if (!apiKeyConfigured) {
+        showBanner("Please save an LLM_API_KEY in API Setup before clicking Run Now.");
+        return;
+      }
+      showBanner("");
+      try {
+        const data = await api("/api/run", {
+          method: "POST",
+          body: JSON.stringify({
+            streak_mode: $("streak-mode").value,
+            headless: $("headless").checked,
+          }),
+        });
+        if (data.status) applyStatus(data.status);
+      } catch (err) {
+        showBanner(err.message);
+      }
+    });
+
+    $("stop-run").addEventListener("click", async () => {
+      try {
+        const data = await api("/api/stop", { method: "POST", body: "{}" });
+        if (data.status) applyStatus(data.status);
+      } catch (err) {
+        showBanner(err.message);
+      }
+    });
+
+    $("clear-logs").addEventListener("click", () => {
+      $("log-box").textContent = "";
+    });
+
+    async function pollOnce() {
+      try {
+        const [st, lg] = await Promise.all([
+          api("/api/status"),
+          api(`/api/logs?since=${lastLogId}`),
+        ]);
+        applyStatus(st);
+        appendLogs(lg.lines);
+      } catch (_err) {
+        // Silent retry on next tick
+      }
+    }
+
+    async function init() {
+      try {
+        const [cfg, sched] = await Promise.all([api("/api/config"), api("/api/schedule")]);
+        applyConfig(cfg);
+        $("sched-enabled").checked = !!sched.enabled;
+        $("sched-time").value = sched.time_hhmm || "09:00";
+        $("headless").checked = !!sched.headless;
+      } catch (err) {
+        showBanner(err.message);
+      }
+      await pollOnce();
+      setInterval(pollOnce, 1000);
+    }
+
+    init();
+  </script>
+</body>
+</html>

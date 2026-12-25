@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+browser_data/
+*.png
+*_som.png
+*.jpg
+*.json
+schedule.json
+test_*.py
+.env
+run_proxy.bat
+.vscode/
