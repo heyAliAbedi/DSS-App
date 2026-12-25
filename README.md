@@ -40,7 +40,7 @@ Building a Duolingo bot that doesn’t fall apart the moment a pop-up moves 10 p
 - **The Solution:** A **Two-Layer Solver**. First, a passive `/sessions` network interceptor listens for Duolingo’s challenge JSON — whenever there’s a single unambiguous exact match, the bot clicks it straight away with **zero Vision LLM calls**. When network ground-truth isn’t enough, it crops just the active challenge area, overlays numbered **Set-of-Mark (SoM)** tags on the clickable choices, and asks your vision model which tag(s) to press.
 
 <p align="center">
-  <img src="assets/Tagged-lesson.jpg" alt="Set-of-Mark Tagged Lesson" width="800" />
+  <img src="assets/Tagged-lesson.png" alt="Set-of-Mark Tagged Lesson" width="800" />
 </p>
 
 ### 2. The Path Obstacle Course (Chests, Radio, Stories & Traps)
