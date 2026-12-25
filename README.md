@@ -4,7 +4,7 @@
 
 **Saving your Duolingo streak at 11:58 PM with Python, Playwright, Vision AI, and a zero-dependency local dashboard.**
 
-[![Watch Devlog](https://img.shields.io/badge/📺_YouTube_Devlog-Watch_Now-red?style=for-the-badge)](YOUR_YOUTUBE_VIDEO_LINK)
+[![Watch Devlog](https://img.shields.io/badge/📺_YouTube_Devlog-Watch_Now-red?style=for-the-badge)](https://youtu.be/E9dQJleb2ds)
 ![Python](https://img.shields.io/badge/Python-3-3776AB?style=for-the-badge&logo=python&logoColor=white)
 ![Playwright](https://img.shields.io/badge/Playwright-Chromium-2EAD33?style=for-the-badge)
 [![License](https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge)](LICENSE)
@@ -175,7 +175,7 @@ NO_PROXY=127.0.0.1,localhost
 ## 🎬 Watch the Full Devlog
 
 Want to see how this came together, the bugs that broke my brain along the way, and the bot running live?
-👉 [Watch the full video on YouTube!](YOUR_YOUTUBE_VIDEO_LINK)
+👉 [Watch the full video on YouTube!](https://youtu.be/E9dQJleb2ds)
 
 ---
 
